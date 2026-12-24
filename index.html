@@ -149,6 +149,9 @@
         </div>
 
         <div class="canvas-right-controls">
+          <button type="button" id="arm3dBtn" class="zoom-toggle-btn" aria-pressed="false" title="用可旋轉的 3D 右手臂看 8 個穴位（試做）">
+            🖐️ 3D 手臂
+          </button>
           <button type="button" id="zoomToggleBtn" class="zoom-toggle-btn" title="切換局部放大聚焦與全身總覽">
             🔍 局部放大：開
           </button>
@@ -165,6 +168,22 @@
           ↩ 返回全身總覽
         </button>
         <svg id="bodySvg" class="body-svg" viewBox="0 0 400 680" xmlns="http://www.w3.org/2000/svg"></svg>
+
+        <div id="arm3dPanel" class="arm3d-panel" role="group" aria-label="3D 右手臂穴位圖" hidden>
+          <div id="arm3dHost" class="arm3d-host"></div>
+          <div id="arm3dLoading" class="arm3d-loading" role="status" hidden>3D 載入中…</div>
+          <div class="arm3d-tools">
+            <label><input type="checkbox" id="arm3dBones" /> 看骨頭與大筋</label>
+            <button type="button" id="arm3dWhole">看整隻手臂</button>
+          </div>
+          <div class="arm3d-bottom">
+            <p id="arm3dInfo" class="arm3d-info"></p>
+            <div id="arm3dChips" class="arm3d-chips" role="group" aria-label="3D 穴位"></div>
+            <button type="button" id="arm3dDetail" class="arm3d-detail">👇 看找穴方法與跟練</button>
+            <p class="arm3d-tip">右手示意・拖曳旋轉，滾輪或雙指放大</p>
+          </div>
+        </div>
+        <p id="arm3dNote" class="arm3d-note" role="status" hidden></p>
 
         <div class="stage-legend">
           <div class="legend-items">
