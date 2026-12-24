@@ -1,4 +1,4 @@
-const CACHE_NAME = 'acupoint-guide-v16';
+const CACHE_NAME = 'acupoint-guide-v17';
 const AR_CACHE = 'acupoint-ar-v1'; // AR 模型離線包（約 20MB），不隨版本升級清除
 const KEEP_CACHES = [CACHE_NAME, AR_CACHE];
 
@@ -22,6 +22,7 @@ const ASSETS = [
   './data/earDiagrams.js',
   './data/childDiagrams.js',
   './data/confusionGroups.js',
+  './data/arm3dPoints.js',
   './modules/state.js',
   './modules/storage.js',
   './modules/audio.js',
@@ -47,8 +48,11 @@ const ASSETS = [
   './modules/inspector.js',
   './modules/presetPrint.js',
   './modules/profiles.js',
-  './modules/onboarding.js'
+  './modules/onboarding.js',
+  './modules/arm3d.js',
+  './modules/arm3dScene.js'
 ];
+// 3D 手臂的 Three.js 與模型（約 2.2MB）不預先下載：第一次打開 3D 後由下方 fetch 存進快取，之後離線可用
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

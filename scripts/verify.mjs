@@ -246,6 +246,54 @@ storageMod.loadPersistedData();
 const defaultKept = stateMod.state.favorites.has('LI4') && !stateMod.state.favorites.has('CHILD-TIANHESHUI');
 assert(babyFavEmpty && defaultKept, '多家庭成員獨立檔案隔離正常（default 保留舊鍵，新成員獨立命名空間與角色預設）');
 
+// 12. 3D 手臂：用模型本身重新核對穴位，不採信產生程式的說法
+const { ARM3D: arm } = await import(pathToFileURL(path.join(root, 'data/arm3dPoints.js')).href);
+const armMod = await import(pathToFileURL(path.join(root, 'modules/arm3d.js')).href);
+const armBin = fs.readFileSync(path.join(root, 'assets/arm3d/arm.bin'));
+const vSub = (a, b) => a.map((x, i) => x - b[i]);
+const vDot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+const vCross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const armSizeOk = armBin.length === (arm.mesh.vertices + arm.mesh.triangles) * 6;
+assert(armSizeOk && armBin.length < 2e6 && arm.mesh.triangles < 40000, `3D 手臂模型完整且夠小（${Math.round(armBin.length / 1024)}KB、${arm.mesh.triangles} 個三角形）`);
+if (armSizeOk) {
+  const vert = Array.from({ length: arm.mesh.vertices }, (_, i) => [0, 1, 2].map((k) => armBin.readUInt16LE(i * 6 + k * 2) * arm.mesh.scale + arm.mesh.origin[k]));
+  const tris = Array.from({ length: arm.mesh.triangles }, (_, i) => [0, 1, 2].map((k) => vert[armBin.readUInt16LE(arm.mesh.vertices * 6 + i * 6 + k * 2)]));
+  // 穴位在某個三角形內、離平面不到 1mm，而且標記的法線朝外
+  const onSkin = ({ position: p, normal }) => tris.some(([a, b, c]) => {
+    const n = vCross(vSub(b, a), vSub(c, a));
+    const len = Math.sqrt(vDot(n, n));
+    if (len < 1e-9 || Math.abs(vDot(vSub(p, a), n)) / len > 0.01 || vDot(n, normal) / len < 0.95) return false;
+    return [[a, b], [b, c], [c, a]].every(([u, v]) => vDot(vCross(vSub(v, u), vSub(p, u)), n) >= -1e-4 * len);
+  });
+  const floating = armMod.ARM3D_IDS.filter((id) => !onSkin(arm.points[id]));
+  assert(floating.length === 0, `3D 穴位都貼在皮膚表面（不符: ${floating.join(', ') || '無'}）`);
+  assert(tris.reduce((s, [a, b, c]) => s + vDot(a, vCross(b, c)), 0) > 0, '3D 皮膚朝外，沒有內外翻轉');
+}
+const at = (id) => arm.points[id].position;
+const facing = (id) => arm.points[id].normal[2];
+const alongBone = (id, name) => { const [a, b] = arm.bones[name]; const d = vSub(b, a); return vDot(vSub(at(id), a), d) / vDot(d, d); };
+const boneX = (name, t) => arm.bones[name][0][0] + (arm.bones[name][1][0] - arm.bones[name][0][0]) * t;
+const cunUp = (id) => -vDot(vSub(at(id), arm.marks.crease), arm.axes.fore) / arm.cun;
+const across = (p) => vDot(vSub(p, arm.marks.crease), arm.axes.radial);
+const tendonAt = (name, n) => arm.tendons[name].map((p) => [Math.abs(-vDot(vSub(p, arm.marks.crease), arm.axes.fore) / arm.cun - n), across(p)]).sort((a, b) => a[0] - b[0])[0][1];
+const near = (value, want, tol) => Math.abs(value - want) <= tol;
+assert(armMod.ARM3D_IDS.length === 8 && armMod.ARM3D_IDS.every((id) => ids.has(id)), '3D 的 8 個穴位都對得到穴位資料');
+assert(arm.bones.ph13[1][0] > 0.4 && arm.bones.ph53[1][0] < -0.3 && arm.bones.ph33[1][2] > 0, '3D 是右手：拇指、小指與掌面方向正確');
+assert(facing('LI4') < -0.5 && ['PC8', 'HT7', 'PC6'].every((id) => facing(id) > 0.5), '3D 掌背沒有顛倒：合谷在手背，勞宮、神門、內關在掌面');
+assert(near(alongBone('LI4', 'mc2'), 0.5, 0.06) && at('LI4')[0] > boneX('mc2', 0.5), '3D 合谷：第二掌骨中點、拇指側');
+assert(near(alongBone('LU10', 'mc1'), 0.5, 0.1) && at('LU10')[0] > boneX('mc1', 0.5), '3D 魚際：第一掌骨中點、外側');
+const pc8t = alongBone('PC8', 'mc3');
+assert(at('PC8')[0] < boneX('mc2', pc8t) && at('PC8')[0] > boneX('mc3', pc8t) && at('PC8')[0] - boneX('mc3', pc8t) < boneX('mc2', pc8t) - at('PC8')[0] && pc8t < 1, '3D 勞宮：第二、三掌骨間偏第三掌骨');
+assert(alongBone('SI3', 'mc5') > 0.6 && alongBone('SI3', 'mc5') < 1 && at('SI3')[0] < boneX('mc5', 0.8) && Math.abs(facing('SI3')) < 0.6, '3D 後谿：第五掌指關節後方、小指側邊');
+assert(near(cunUp('HT7'), 0, 0.05) && across(at('HT7')) > tendonAt('fcu', 0) && across(at('HT7')) < tendonAt('pl', 0), '3D 神門：腕橫紋上、小指側大筋的內緣');
+assert(near(cunUp('PC6'), 2, 0.05) && across(at('PC6')) > tendonAt('pl', 2) && across(at('PC6')) < tendonAt('fcr', 2), '3D 內關：腕橫紋上 2 寸、兩條大筋之間');
+assert(near(cunUp('LU7'), 1.5, 0.05) && vDot(arm.points.LU7.normal, arm.axes.radial) > 0.7, '3D 列缺：腕橫紋上 1.5 寸、拇指側');
+const li11 = vSub(at('LI11'), arm.marks.elbow);
+const creaseEnd = Math.min(...arm.creases.elbow.map((p) => Math.hypot(...vSub(p, at('LI11')))));
+assert(vDot(li11, arm.axes.elbowFront) > 0 && vDot(li11, arm.axes.elbowSide) > 0 && creaseEnd < 0.05, '3D 曲池：肘橫紋的外側端');
+const swAssets = [...swCode.matchAll(/^\s+'\.\/([^']+)'/gm)].map((m) => m[1]);
+assert(swAssets.length > 40 && swAssets.every((f) => fs.existsSync(path.join(root, f))) && !swAssets.some((f) => f.includes('vendor/three')), '離線清單檔案都存在，且不預先下載 Three.js');
+
 console.log('\n========================================');
 if (failures === 0) {
   console.log('🎉 ALL CHECKS PASSED (0 failures)');

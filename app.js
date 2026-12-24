@@ -24,6 +24,7 @@ import {
   getActiveProfile
 } from './modules/storage.js';
 import { showToast, escapeHtml, initModalScrollLock } from './modules/ui.js';
+import { createArm3d } from './modules/arm3d.js';
 import { readDeepLinkFromUrl, syncUrlWithState, shareAcupointLink, sharePresetLink } from './modules/deeplink.js';
 import {
   initCanvasGestures,
@@ -160,6 +161,8 @@ function buildSameMeridianFlowSvg(selectedPt, currentView) {
 }
 
 // 渲染人體 SVG 與穴位點
+let arm3d = null;
+
 function renderBodyCanvas() {
   const svg = document.getElementById('bodySvg');
   if (!svg) return;
@@ -226,6 +229,7 @@ function renderBodyCanvas() {
 
   bindNodeKeyboardEvents(svg, (pointId) => selectAcupoint(pointId, true));
   updateSafetyDisclaimerUI();
+  arm3d?.refresh();
 }
 
 // 選取穴位並更新右側教學面板
@@ -250,6 +254,7 @@ function selectAcupoint(pointId, autoSwitchViewIfNeeded = false, keepTimerIfPlay
   }
   renderBodyCanvas();
   applySvgZoomForPoint(point);
+  arm3d?.onSelect(point.id);
   renderInspector(point);
   updatePlaylistBannerUI();
   updateMobileJumpFabUI();
@@ -1036,8 +1041,15 @@ function updateViewTabButtons() {
 
 // 綁定全域互動控制項
 function bindEvents() {
+  arm3d = createArm3d({
+    points: ACUPOINTS,
+    getState: () => ({ selectedId: state.selectedPointId, highlightedIds: state.highlightedIds, pregnancySafeMode: state.pregnancySafeMode }),
+    select: (id) => selectAcupoint(id, true)
+  });
+
   document.querySelectorAll('.view-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
+      arm3d?.close();
       state.currentView = btn.getAttribute('data-view');
       updateViewTabButtons();
       const currentPt = ACUPOINTS.find((p) => p.id === state.selectedPointId);

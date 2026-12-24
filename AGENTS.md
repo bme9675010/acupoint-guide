@@ -42,6 +42,8 @@ node scripts/verify.mjs
 - `modules/state.js`：共用狀態、預設設定與搜尋同義詞。
 - `modules/storage.js`：多使用者資料隔離、持久化與備份匯入匯出。
 - `modules/`：搜尋、計時、語音、問診、提醒、圖鑑與介面等功能模組。
+- `modules/arm3d.js`、`modules/arm3dScene.js`：3D 右手臂（8 個穴位，試做）；點開才載入 `vendor/three/` 與 `assets/arm3d/`，失敗時回平面圖。
+- `data/arm3dPoints.js`：3D 骨頭標記與穴位位置，由 `scripts/arm3d/build.py`（Blender）產生，不要手動修改；來源與授權見 `assets/arm3d/SOURCE.md`。
 - `sw.js`：網頁及 AR 資源快取、版本清理與通知點擊處理。
 - `manifest.json`：PWA 名稱、圖示及啟動設定。
 - `server.py`：本機 HTTP／HTTPS 靜態伺服器。
