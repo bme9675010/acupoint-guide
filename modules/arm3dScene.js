@@ -129,6 +129,7 @@ export async function createArmScene(host, { points, onPick, onLost }) {
       if (t >= 1) flight = null;
     }
     controls.update();
+    camera.updateMatrixWorld(); // 先更新鏡頭，下面的標籤才會跟圓點對齊
     key.position.copy(camera.position).add(new THREE.Vector3(2, 3, 0));
     const size = Math.max(0.55, Math.min(1.5, camera.position.distanceTo(controls.target) / 5));
     const { clientWidth: w, clientHeight: h } = canvas;
@@ -174,7 +175,8 @@ export async function createArmScene(host, { points, onPick, onLost }) {
   controls.addEventListener('start', () => { flight = null; });
   const observer = new ResizeObserver(resize);
   observer.observe(host);
-  canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); onLost(); });
+  const handleLost = (event) => { event.preventDefault(); onLost(); };
+  canvas.addEventListener('webglcontextlost', handleLost);
   camera.position.set(3, 0, 8);
   resize();
 
@@ -202,6 +204,7 @@ export async function createArmScene(host, { points, onPick, onLost }) {
     setOpen(on) { open = on; if (on) resize(); },
     dispose() {
       open = false;
+      canvas.removeEventListener('webglcontextlost', handleLost);
       cancelAnimationFrame(frame);
       observer.disconnect();
       controls.dispose();

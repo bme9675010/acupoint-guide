@@ -3496,10 +3496,10 @@ body.modal-open {
 .arm3d-chip:focus-visible, .arm3d-tools button:focus-visible, .arm3d-tools input:focus-visible { outline: 3px solid #d9a441; outline-offset: 2px; }
 .arm3d-tip { margin: 6px 0 0; font-size: 12px; color: #5f584c; text-align: center; }
 .svg-stage.arm3d-on { scroll-margin-top: 210px; }
-@media (max-width: 960px) { .inspector-card { scroll-margin-top: 210px; } }
+@media (max-width: 900px) { body:has(.arm3d-on) .inspector-card { scroll-margin-top: 210px; } }
 .arm3d-detail { display: none; width: 100%; min-height: 40px; margin-top: 8px; border-radius: 10px; border: 1px solid #2a5b45; background: #fff; color: #2a5b45; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 /* 單欄版面：浮動鈕會蓋住穴位按鈕，3D 開著時改用面板裡的按鈕 */
-@media (max-width: 960px) {
+@media (max-width: 900px) {
   .arm3d-detail { display: block; }
   body:has(.arm3d-on) .mobile-jump-fab:not(.back-top) { display: none; }
 }
@@ -3513,5 +3513,4 @@ body.modal-open {
 }
 @media print {
   .arm3d-panel, .arm3d-note { display: none !important; }
-  .svg-stage.arm3d-on > .body-svg { display: block !important; }
 }

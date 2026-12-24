@@ -289,8 +289,10 @@ assert(near(cunUp('HT7'), 0, 0.05) && across(at('HT7')) > tendonAt('fcu', 0) && 
 assert(near(cunUp('PC6'), 2, 0.05) && across(at('PC6')) > tendonAt('pl', 2) && across(at('PC6')) < tendonAt('fcr', 2), '3D 內關：腕橫紋上 2 寸、兩條大筋之間');
 assert(near(cunUp('LU7'), 1.5, 0.05) && vDot(arm.points.LU7.normal, arm.axes.radial) > 0.7, '3D 列缺：腕橫紋上 1.5 寸、拇指側');
 const li11 = vSub(at('LI11'), arm.marks.elbow);
-const creaseEnd = Math.min(...arm.creases.elbow.map((p) => Math.hypot(...vSub(p, at('LI11')))));
+const outerEnd = [arm.creases.elbow[0], arm.creases.elbow.at(-1)].sort((a, b) => vDot(b, arm.axes.elbowSide) - vDot(a, arm.axes.elbowSide))[0];
+const creaseEnd = Math.hypot(...vSub(outerEnd, at('LI11')));
 assert(vDot(li11, arm.axes.elbowFront) > 0 && vDot(li11, arm.axes.elbowSide) > 0 && creaseEnd < 0.05, '3D 曲池：肘橫紋的外側端');
+assert(/event\.waitUntil\(caches\.open\(target\)/.test(swCode) && /KEEP_CACHES = \[[^\]]*ARM3D_CACHE/.test(swCode), '3D 離線檔案會等寫完，升級時也不會被清掉');
 const swAssets = [...swCode.matchAll(/^\s+'\.\/([^']+)'/gm)].map((m) => m[1]);
 assert(swAssets.length > 40 && swAssets.every((f) => fs.existsSync(path.join(root, f))) && !swAssets.some((f) => f.includes('vendor/three')), '離線清單檔案都存在，且不預先下載 Three.js');
 

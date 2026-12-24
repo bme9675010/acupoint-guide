@@ -1,6 +1,7 @@
-const CACHE_NAME = 'acupoint-guide-v17';
+const CACHE_NAME = 'acupoint-guide-v18';
 const AR_CACHE = 'acupoint-ar-v1'; // AR 模型離線包（約 20MB），不隨版本升級清除
-const KEEP_CACHES = [CACHE_NAME, AR_CACHE];
+const ARM3D_CACHE = 'acupoint-arm3d-v1'; // Three.js 與 3D 手臂模型，不隨版本升級清除；換模型或 Three.js 時要改號碼
+const KEEP_CACHES = [CACHE_NAME, AR_CACHE, ARM3D_CACHE];
 
 const ASSETS = [
   './',
@@ -88,6 +89,8 @@ self.addEventListener('fetch', (event) => {
   const isArAsset =
     url.hostname === 'storage.googleapis.com' || url.href.includes('@mediapipe/tasks-vision');
 
+  const isArm3dAsset = url.origin === self.location.origin && /\/(vendor\/three|assets\/arm3d)\//.test(url.pathname);
+
   event.respondWith(
     caches.match(request, { ignoreSearch: request.mode === 'navigate' }).then((cached) => {
       if (cached && isArAsset) return cached;
@@ -96,8 +99,9 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (isCacheable(res)) {
             const copy = res.clone();
-            const target = isArAsset ? AR_CACHE : CACHE_NAME;
-            caches.open(target).then((cache) => cache.put(request, copy));
+            const target = isArAsset ? AR_CACHE : isArm3dAsset ? ARM3D_CACHE : CACHE_NAME;
+            // 等寫完才讓 SW 休息，否則馬上離開頁面時離線檔案會不完整
+            event.waitUntil(caches.open(target).then((cache) => cache.put(request, copy)).catch(() => {}));
           }
           return res;
         })

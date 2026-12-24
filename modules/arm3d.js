@@ -25,7 +25,20 @@ export function createArm3d({ points, getState, select, load = () => import('./a
       const forbidden = Boolean(pregnancySafeMode && pt.contraindications?.pregnancyForbidden);
       return { id: pt.id, label: `${forbidden ? '🚫' : ''}${pt.name}`, selected: pt.id === selectedId, highlighted: highlightedIds.has(pt.id), forbidden };
     });
-    $('arm3dChips').innerHTML = items.map((i) => `<button type="button" class="arm3d-chip${i.selected ? ' selected' : ''}${i.forbidden ? ' forbidden' : ''}" data-arm3d-chip="${i.id}" aria-pressed="${i.selected}">${escapeHtml(i.label)}</button>`).join('');
+    // 沿用同一批按鈕，只換內容：重建會讓鍵盤焦點和報讀位置跑掉
+    const chips = $('arm3dChips');
+    for (const i of items) {
+      let chip = chips.querySelector(`[data-arm3d-chip="${i.id}"]`);
+      if (!chip) {
+        chip = document.createElement('button');
+        chip.type = 'button';
+        chip.dataset.arm3dChip = i.id;
+        chips.append(chip);
+      }
+      chip.className = `arm3d-chip${i.selected ? ' selected' : ''}${i.forbidden ? ' forbidden' : ''}`;
+      chip.setAttribute('aria-pressed', String(i.selected));
+      if (chip.textContent !== i.label) chip.textContent = i.label;
+    }
     const pt = armPoints.find((p) => p.id === selectedId);
     // 孕婦禁按的警告一律顯示，不必先打開孕期安全鎖
     $('arm3dInfo').innerHTML = pt
@@ -53,6 +66,14 @@ export function createArm3d({ points, getState, select, load = () => import('./a
     close(navigator.onLine === false ? '3D 還沒下載過，目前沒有網路，先顯示平面圖。' : '這台裝置暫時無法顯示 3D，已回到平面圖。');
   }
 
+  /** 顯示卡中斷：只處理目前這個場景；沒在看 3D 時安靜釋放，下次打開再重建。 */
+  function lost(created, mine) {
+    if (created ? created !== scene : mine !== ticket) return;
+    if (active) { fail(new Error('WebGL context lost')); return; }
+    scene?.dispose();
+    scene = null;
+  }
+
   async function open() {
     const mine = ++ticket;
     active = true;
@@ -67,7 +88,8 @@ export function createArm3d({ points, getState, select, load = () => import('./a
       try {
         const { createArmScene } = await load();
         if (mine !== ticket) return;
-        const created = await createArmScene($('arm3dHost'), { points: armPoints, onPick: select, onLost: () => fail(new Error('WebGL context lost')) });
+        let created = null;
+        created = await createArmScene($('arm3dHost'), { points: armPoints, onPick: select, onLost: () => lost(created, mine) });
         if (mine !== ticket) { created.dispose(); return; }
         scene = created;
         scene.setBones($('arm3dBones').checked);
@@ -89,9 +111,7 @@ export function createArm3d({ points, getState, select, load = () => import('./a
   $('arm3dDetail').addEventListener('click', () => $('inspectorCard').scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
   $('arm3dChips').addEventListener('click', (e) => {
     const id = e.target.closest('[data-arm3d-chip]')?.dataset.arm3dChip;
-    if (!id) return;
-    select(id);
-    $('arm3dChips').querySelector(`[data-arm3d-chip="${id}"]`)?.focus({ preventScroll: true });
+    if (id) select(id);
   });
 
   return {
